@@ -1,15 +1,26 @@
-"""FastAPI 入口：提供健康检查、重建索引、流式问答三个接口。"""
+"""FastAPI 入口：提供演示页面、健康检查、重建索引、流式问答四个接口。"""
 
 import json
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.ingest import ingest
 from app.rag import stream_answer
 
 app = FastAPI(title="RAG 私有文档问答")
+
+# 项目根目录，用来定位 demo.html
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    """返回本地演示页面，页面通过 /chat 走同源请求。"""
+    return FileResponse(ROOT / "demo.html")
+
 
 
 class ChatRequest(BaseModel):

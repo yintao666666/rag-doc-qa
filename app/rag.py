@@ -83,8 +83,6 @@ async def stream_answer(question: str) -> AsyncIterator[dict]:
     docs = await store.as_retriever(search_kwargs={"k": settings.top_k}).ainvoke(question)
      #docs是检索完，返回的最相关的k个片段列表
     # 直接打印检索到的 docs 数组
-    print("docs =", docs, flush=True)
-    # 先告诉前端引用了哪些资料，用户可以在等待回答时先看到来源
     yield {"type": "sources", "sources": source_payload(docs)}
     if not docs:
         yield {"type": "token", "content": "知识库是空的。请先把文档放到 data/docs，再调用 POST /ingest。"}
