@@ -1,4 +1,4 @@
-"""检索增强生成（RAG）核心：检索相关片段 -> 拼上下文 -> 调用大模型 -> 流式输出。"""
+"""RAG：检索相关片段 -> 拼上下文 -> 调用大模型 -> 流式输出"""
 
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -38,9 +38,9 @@ def format_docs(docs: list[Document]) -> str:
     blocks = []
     for doc in docs:
         # metadata 里存的是完整路径，这里只取文件名，回答里更简洁
-        name = Path(str(doc.metadata.get("source", "unknown"))).name
-        blocks.append(f"[来源: {name}]\n{doc.page_content}")
-    return "\n\n".join(blocks)
+        name = Path(str(doc.metadata.get("source", "unknown"))).name # 提取文件名
+        blocks.append(f"[来源: {name}]\n{doc.page_content}") # 拼接文件名和内容
+    return "\n\n".join(blocks) #返回拼接后的字符串
 
 
 def source_payload(docs: list[Document]) -> list[dict]:
@@ -49,8 +49,8 @@ def source_payload(docs: list[Document]) -> list[dict]:
     for doc in docs:
         payload.append(
             {
-                "source": Path(str(doc.metadata.get("source", "unknown"))).name,
-                "snippet": doc.page_content[:160],
+                "source": Path(str(doc.metadata.get("source", "unknown"))).name,# 提取文件名     
+                "snippet": doc.page_content[:160],# 提取前160个字符
             }
         )
     return payload
@@ -81,8 +81,8 @@ async def stream_answer(question: str) -> AsyncIterator[dict]:
     store = get_vectorstore()
     # Top-K 相似度检索：取和问题最相关的 k 个片段
     docs = await store.as_retriever(search_kwargs={"k": settings.top_k}).ainvoke(question)
-     #docs是检索完，返回的最相关的k个片段列表
-    # 直接打印检索到的 docs 数组
+     #docs是检索完，返回的最相关的k个片段列表 由document对象组成
+    # 直接打印检索到的 docs 数组dd
     yield {"type": "sources", "sources": source_payload(docs)}
     if not docs:
         yield {"type": "token", "content": "知识库是空的。请先把文档放到 data/docs，再调用 POST /ingest。"}
@@ -92,8 +92,9 @@ async def stream_answer(question: str) -> AsyncIterator[dict]:
     # 把资料和问题填进模板，拼成最终发给模型的消息
     messages = PROMPT.invoke({"context": format_docs(docs), "question": question})
     # astream 逐块返回结果，配合前端实现打字机效果
-    async for chunk in get_chat_model().astream(messages):
+    async for chunk in get_chat_model().astream(messages):#
         text = chunk_text(chunk)
         if text:  # 有些分片不含文本（如纯元数据），跳过
             yield {"type": "token", "content": text}
     yield {"type": "done"}
+    
