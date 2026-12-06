@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     top_k: int  # 每次检索返回的片段数量
 
     collection_name: str = "docs"  # Chroma 集合名
-    chunk_size: int = 150  # 每个文本片段的最大字符数
+    chunk_size: int = 350  # 每个文本片段的最大字符数
     chunk_overlap: int = 80  # 相邻片段之间的重叠字符数
 
     @field_validator("chroma_dir", "docs_dir", mode="before")
